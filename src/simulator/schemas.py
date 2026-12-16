@@ -65,3 +65,55 @@ class MesLotEvent(BaseModel):
         if self.status == LotStatus.HOLD and not self.hold_reason:
             raise ValueError("hold_reason is required when status is HOLD")
         return self
+
+
+class PlaterCellLog(BaseModel):
+    """One electroplating cell reading linked to an MES lot event."""
+
+    log_id: str
+    lot_id: str
+    tool_id: str = "Plater-01"
+    cell_id: str
+    holder_rfid: str
+    current_amps: float = Field(gt=0)
+    voltage_volts: float = Field(gt=0)
+    bath_ah_per_l: float = Field(ge=0)
+    alarm_code: str | None = None
+    event_ts: datetime
+
+
+class OvenProfileLog(BaseModel):
+    """One curing oven chamber run linked to an MES lot event."""
+
+    log_id: str
+    lot_id: str
+    tool_id: str = "Oven-01"
+    chamber_id: str
+    target_temp_c: float = Field(gt=0)
+    actual_dwell_temp_c: float = Field(gt=0)
+    dwell_minutes: int = Field(ge=1)
+    event_ts: datetime
+
+
+class LimsBathSample(BaseModel):
+    """One daily lab chemistry measurement with spec & control limits."""
+
+    sample_id: str
+    tool_id: str = "Plater-01"
+    parameter_name: str
+    unit: str
+    measured_value: float = Field(ge=0)
+    lsl: float
+    lcl: float
+    target: float
+    ucl: float
+    usl: float
+    bath_ah_per_l: float = Field(ge=0)
+    sample_ts: datetime
+
+    @model_validator(mode="after")
+    def check_limit_order(self) -> "LimsBathSample":
+        """Spec and control limits must be ordered: LSL <= LCL <= target <= UCL <= USL."""
+        if not (self.lsl <= self.lcl <= self.target <= self.ucl <= self.usl):
+            raise ValueError("Limits must satisfy lsl <= lcl <= target <= ucl <= usl")
+        return self
