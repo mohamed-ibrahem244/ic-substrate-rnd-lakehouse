@@ -117,3 +117,42 @@ class LimsBathSample(BaseModel):
         if not (self.lsl <= self.lcl <= self.target <= self.ucl <= self.usl):
             raise ValueError("Limits must satisfy lsl <= lcl <= target <= ucl <= usl")
         return self
+
+
+class Metrology36PtCu(BaseModel):
+    """One thickness point from a 36-point copper metrology scan."""
+
+    measurement_id: str
+    lot_id: str
+    panel_id: str
+    tool_id: str = "Metrology-01"
+    point_idx: int = Field(ge=1, le=36)
+    zone: str = Field(pattern=r"^(CENTER|EDGE)$")
+    thickness_um: float = Field(gt=0)
+    spec_lsl_um: float = Field(gt=0)
+    spec_usl_um: float = Field(gt=0)
+    measured_ts: datetime
+
+
+class AoiDefectEvent(BaseModel):
+    """One optical inspection defect coordinate on a 515 x 510 mm panel."""
+
+    defect_id: str
+    lot_id: str
+    panel_id: str
+    tool_id: str = "AOI-01"
+    defect_code: str
+    x_mm: float = Field(ge=0.0, le=515.0)
+    y_mm: float = Field(ge=0.0, le=510.0)
+    inspected_ts: datetime
+
+
+class DryFilmStorageLog(BaseModel):
+    """One manual dry-film roll thaw & usage entry (allows unit typos for DQ testing)."""
+
+    roll_id: str
+    film_type: str
+    thaw_ts: datetime
+    used_ts: datetime
+    film_thickness: float = Field(gt=0)
+    unit: str = Field(pattern=r"^(um|nm)$")
